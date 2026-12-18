@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "open3d-hub"
-version = "0.1.0"
+version = "0.2.0"
 description = "Unified open-source 3D asset index, on-demand fetcher, CLI, and MCP server aggregating Poly Haven, Objaverse, ABO, Smithsonian, GSO, KayKit, Kenney, Quaternius, Mint, BlenderKit Free, Poly Pizza, HSSD, 3D-FUTURE, and more."
 readme = "README.md"
 license = { text = "MIT" }

@@ -20,5 +20,9 @@
 | [HSSD-200](https://huggingface.co/datasets/hssd/hssd-models) | HSSD Academic / Non-Commercial | Gated Hugging Face dataset; requires accepting terms and setting `HF_TOKEN`. |
 | [3D-FUTURE / 3D-FRONT](https://tianchi.aliyun.com/specials/promotion/alibaba-3d-future) | Alibaba Academic License (Non-Commercial) | Indexed metadata; extract from user-downloaded academic archive via `--local-dir`. |
 | [Toys4K](https://github.com/rehg-lab/lowshot-shapebias/tree/main/toys4k) | Academic / CC-BY (verify upstream) | Indexed metadata; extract via `--local-dir`. |
+| [Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets) | CC0 / CC-BY 4.0 (per model README) | Official glTF 2.0 PBR showcase and test assets. |
+| [ThreeDScans](https://threedscans.com/) | CC0 / Public Domain | High-resolution museum sculpture scans (`.stl.zip`). |
+| [OpenGameArt](https://opengameart.org/) (`nyuuzyou/OpenGameArt-*`) | CC0 / CC-BY 3.0 / CC-BY 4.0 | Community 3D game asset packs indexed from public Hugging Face JSONL mirrors. |
+| [PartNet-Mobility](https://huggingface.co/datasets/sapien-sim/PartNetMobility) | PartNet-Mobility Academic / Non-Commercial | Articulated URDF+OBJ interactive 3D objects; gated HF dataset (`HF_TOKEN`). |
 | [BlenderKit Free](https://www.blenderkit.com/) | CC0 / BlenderKit Royalty-Free | Queried live via public API (`is_free:true`). |
 | [Poly Pizza](https://poly.pizza/) | CC0 / CC-BY 3.0 | Queried live via REST API with free `POLYPIZZA_API_KEY`. |

@@ -9,7 +9,8 @@ from typing import Any
 
 from . import __version__
 from .builders import ALL_GROUPS, DEFAULT_GROUPS, build_index
-from .config import get_db_path
+from .bundle import download_release_bundle, install_bundle
+from .config import DEFAULT_RELEASE_REPO, get_db_path
 from .fetch import batch_fetch, fetch_asset
 from .live import get_blenderkit_asset, get_polypizza_asset, search_blenderkit, search_polypizza
 from .schema import connect_db, get_asset, get_stats, init_db, search_assets
@@ -113,7 +114,8 @@ TOOLS: list[dict[str, Any]] = [
                     "items": {"type": "string"},
                     "description": f"Source groups to build. Default: {DEFAULT_GROUPS}. Full: {ALL_GROUPS}.",
                 },
-                "all": {"type": "boolean", "default": False, "description": "Include massive TRELLIS-500K Sketchfab + GitHub packs (~600k+ models)."},
+                "all": {"type": "boolean", "default": False, "description": "Build ALL sources including full 800k Objaverse 1.0 + TRELLIS-500K (~1.1M+ assets)."},
+                "from_release": {"type": "boolean", "default": False, "description": "Install the prebuilt full ~1.1M asset index from GitHub Releases."},
                 "refresh": {"type": "boolean", "default": False},
             },
         },
@@ -132,6 +134,9 @@ def _handle_tool_call(name: str, args: dict[str, Any], db_path: Path | None = No
     conn = connect_db(db_path or get_db_path())
     try:
         if name == "build_index":
+            if args.get("from_release"):
+                zpath = download_release_bundle(repo=DEFAULT_RELEASE_REPO, refresh=bool(args.get("refresh", False)))
+                return install_bundle(conn, zpath)
             groups = ALL_GROUPS if args.get("all") else args.get("groups")
             return build_index(conn, groups=groups, refresh=bool(args.get("refresh", False)))
 

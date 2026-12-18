@@ -12,7 +12,8 @@ from typing import Any
 
 from . import __version__
 from .builders import ALL_GROUPS, BUILDERS, DEFAULT_GROUPS, build_index
-from .config import get_db_path, get_home_dir
+from .bundle import download_release_bundle, install_bundle, pack_bundle
+from .config import DEFAULT_RELEASE_REPO, get_db_path, get_home_dir
 from .fetch import batch_fetch, fetch_asset
 from .glb import generate_viewer_html, inspect_glb
 from .live import get_blenderkit_asset, get_polypizza_asset, search_blenderkit, search_polypizza
@@ -20,16 +21,21 @@ from .mcp_server import run_mcp_stdio
 from .schema import connect_db, get_asset, get_stats, init_db, search_assets
 
 SOURCE_CATALOG_INFO = [
-    {"group": "sozai", "sources": "polyhaven, ambientcg, mint, kaykit, polygonalmind, opensourceavatars, nasa, kenney, quaternius, megascans", "approx_count": "~47,472", "acquire": "direct / zip / local_kit / manual", "auth": "none"},
-    {"group": "objaverse_lvis", "sources": "objaverse (LVIS 1,156 categories)", "approx_count": "~46,207", "acquire": "direct (.glb from HF)", "auth": "none"},
-    {"group": "abo", "sources": "abo (Amazon Berkeley Objects, CC-BY 4.0)", "approx_count": "~7,953", "acquire": "direct (.glb from AWS S3)", "auth": "none"},
-    {"group": "smithsonian", "sources": "smithsonian (Smithsonian 3D, CC0)", "approx_count": "~2,407", "acquire": "direct (.glb from SI CDN)", "auth": "none"},
+    {"group": "sozai", "sources": "polyhaven, ambientcg, mint, kaykit, polygonalmind, opensourceavatars, nasa, kenney, quaternius, megascans", "approx_count": "47,472", "acquire": "direct / zip / local_kit / manual", "auth": "none"},
+    {"group": "objaverse_lvis", "sources": "objaverse (LVIS 1,156 categories, default fast subset)", "approx_count": "46,207", "acquire": "direct (.glb from HF)", "auth": "none"},
+    {"group": "objaverse_full", "sources": "objaverse (ALL 800k Objaverse 1.0 with real Sketchfab CC0/CC-BY licences, tags, polycounts, thumbnails — included in --all)", "approx_count": "~798,759", "acquire": "direct (.glb from HF)", "auth": "none"},
+    {"group": "abo", "sources": "abo (Amazon Berkeley Objects, CC-BY 4.0)", "approx_count": "7,953", "acquire": "direct (.glb from AWS S3)", "auth": "none"},
+    {"group": "opengameart", "sources": "opengameart (OpenGameArt CC0 + CC-BY 3.0/4.0 3D packs)", "approx_count": "~4,000+", "acquire": "direct (files / zip)", "auth": "none"},
+    {"group": "smithsonian", "sources": "smithsonian (Smithsonian 3D, CC0)", "approx_count": "2,407", "acquire": "direct (.glb from SI CDN)", "auth": "none"},
     {"group": "gso", "sources": "gso (Google Scanned Objects, CC-BY 4.0)", "approx_count": "1,033", "acquire": "zip (from Gazebo Fuel)", "auth": "none"},
+    {"group": "khronos", "sources": "khronos (Khronos glTF 2.0 Sample Assets, PBR)", "approx_count": "~157", "acquire": "direct (.glb from GitHub)", "auth": "none"},
+    {"group": "threedscans", "sources": "threedscans (ThreeDScans museum sculptures, CC0)", "approx_count": "~127", "acquire": "zip (.stl.zip)", "auth": "none"},
+    {"group": "partnet_mobility", "sources": "partnet_mobility (PartNet-Mobility articulated URDF objects)", "approx_count": "2,350", "acquire": "hf_token (.zip from HF)", "auth": "HF_TOKEN"},
     {"group": "hssd", "sources": "hssd (HSSD-200 indoor objects)", "approx_count": "6,670", "acquire": "hf_token (.glb from HF)", "auth": "HF_TOKEN"},
     {"group": "3dfuture", "sources": "3dfuture (Alibaba 3D-FUTURE CAD furniture)", "approx_count": "9,472", "acquire": "local_kit (academic portal)", "auth": "manual agreement"},
     {"group": "toys4k", "sources": "toys4k (Toys4K objects)", "approx_count": "3,229", "acquire": "local_kit", "auth": "manual archive"},
-    {"group": "trellis_sketchfab", "sources": "objaverse_curated (TRELLIS-500K Sketchfab, opt-in --all)", "approx_count": "~168,000+", "acquire": "direct (.glb from HF) / manual", "auth": "none"},
-    {"group": "trellis_github", "sources": "objaverse_github (TRELLIS-500K GitHub, opt-in --all)", "approx_count": "~300,000+", "acquire": "direct (raw.githubusercontent.com)", "auth": "none"},
+    {"group": "trellis_sketchfab", "sources": "Enriches objaverse with TRELLIS-500K captions & aesthetic scores + objaverse_curated (--all)", "approx_count": "~168,000+", "acquire": "direct (.glb from HF) / manual", "auth": "none"},
+    {"group": "trellis_github", "sources": "objaverse_github (TRELLIS-500K GitHub 3D models, --all)", "approx_count": "~300,000+", "acquire": "direct (raw.githubusercontent.com)", "auth": "none"},
     {"group": "live:blenderkit", "sources": "blenderkit (Free models via --live)", "approx_count": "~22,900+", "acquire": "direct (.glb / .blend)", "auth": "none"},
     {"group": "live:polypizza", "sources": "polypizza (Low-poly CC0/CC-BY via --live)", "approx_count": "~10,600+", "acquire": "direct (.glb)", "auth": "POLYPIZZA_API_KEY (free)"},
 ]
@@ -69,9 +75,26 @@ def build_parser() -> argparse.ArgumentParser:
     pb.add_argument(
         "--all",
         action="store_true",
-        help="Build ALL groups including massive TRELLIS-500K Sketchfab + GitHub packs (~600k+ models)",
+        help="Build ALL groups including full 800k Objaverse 1.0 + TRELLIS-500K Sketchfab + GitHub (~1.1M+ models)",
     )
+    pb.add_argument(
+        "--from-release",
+        action="store_true",
+        help="Download & install the prebuilt full metadata bundle from GitHub Releases in seconds",
+    )
+    pb.add_argument(
+        "--release-repo",
+        default=DEFAULT_RELEASE_REPO,
+        help=f"GitHub repo hosting the release bundle (default: {DEFAULT_RELEASE_REPO})",
+    )
+    pb.add_argument("--release-tag", default="latest", help="Release tag to install (default: latest)")
+    pb.add_argument("--bundle-file", help="Install directly from a local prebuilt bundle .zip file")
     pb.add_argument("--refresh", action="store_true", help="Re-download upstream metadata caches")
+
+    # pack
+    ppack = sub.add_parser("pack", help="Export the current local SQLite index into a portable release bundle .zip")
+    ppack.add_argument("out_zip", help="Output bundle zip path (e.g. open3d-hub-data-v0.2.0.zip)")
+    ppack.add_argument("--tag", help="Release tag metadata stored inside manifest.json")
 
     # search
     ps = sub.add_parser("search", help="Search the unified 3D asset catalog")
@@ -175,7 +198,23 @@ def main(argv: list[str] | None = None) -> int:
     try:
         init_db(conn)
 
+        if args.cmd == "pack":
+            res = pack_bundle(conn, args.out_zip, tag=args.tag)
+            _dump(res)
+            return 0
+
         if args.cmd == "build":
+            if args.bundle_file:
+                res = install_bundle(conn, args.bundle_file)
+                _dump(res)
+                return 0
+            if args.from_release:
+                zpath = download_release_bundle(
+                    repo=args.release_repo, tag=args.release_tag, refresh=args.refresh
+                )
+                res = install_bundle(conn, zpath)
+                _dump(res)
+                return 0
             if args.all:
                 groups = list(ALL_GROUPS)
             elif args.sources:

@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from open3d_hub.builders import _github_blob_to_raw, _parse_captions, build_smithsonian
+from open3d_hub.builders import SKETCHFAB_LICENSE_MAP, _github_blob_to_raw, _parse_captions, build_smithsonian
+from open3d_hub.bundle import install_bundle, pack_bundle
 from open3d_hub.config import safe_join, validate_https_url
 from open3d_hub.fetch import _append_credit
 from open3d_hub.glb import generate_viewer_html, inspect_glb, pack_gltf_to_glb
@@ -187,3 +188,27 @@ def test_glb_pack_inspect_and_viewer(tmp_path: Path) -> None:
 
     assert _append_credit(tmp_path, "Tri", "https://example.com", "CC0") is True
     assert _append_credit(tmp_path, "Tri", "https://example.com", "CC0") is False
+
+
+def test_bundle_pack_and_install_roundtrip(tmp_path: Path) -> None:
+    assert SKETCHFAB_LICENSE_MAP["cc0"] == ("CC0-1.0", True, True)
+    assert SKETCHFAB_LICENSE_MAP["by"] == ("CC-BY-4.0", True, True)
+    assert SKETCHFAB_LICENSE_MAP["by-nc"][1] is False
+
+    src_db = connect_db(tmp_path / "src.sqlite")
+    init_db(src_db)
+    build_smithsonian(src_db)
+    rebuild_fts(src_db)
+
+    bundle_zip = tmp_path / "test-bundle.zip"
+    pack_res = pack_bundle(src_db, bundle_zip, tag="data-test")
+    assert pack_res["manifest"]["total_assets"] > 2000
+    assert bundle_zip.exists()
+    src_db.close()
+
+    dst_db = connect_db(tmp_path / "dst.sqlite")
+    inst_res = install_bundle(dst_db, bundle_zip)
+    assert inst_res["total_assets"] == pack_res["manifest"]["total_assets"]
+    found = search_assets(dst_db, "crab", source="smithsonian")
+    assert found["matches"] >= 1
+    dst_db.close()

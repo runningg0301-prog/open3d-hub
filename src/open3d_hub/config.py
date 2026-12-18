@@ -39,6 +39,19 @@ TRELLIS_FILES = {
 OBJAVERSE_BASE_URL = "https://huggingface.co/datasets/allenai/objaverse/resolve/main/"
 OBJAVERSE_PATHS_URL = OBJAVERSE_BASE_URL + "object-paths.json.gz"
 OBJAVERSE_LVIS_URL = OBJAVERSE_BASE_URL + "lvis-annotations.json.gz"
+OBJAVERSE_METADATA_BASE_URL = OBJAVERSE_BASE_URL + "metadata/"
+
+KHRONOS_INDEX_URL = "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/model-index.json"
+KHRONOS_RAW_BASE_URL = "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/"
+THREEDSCANS_MEDIA_API_URL = "https://threedscans.com/wp-json/wp/v2/media"
+OPENGAMEART_REPOS = [
+    ("nyuuzyou/OpenGameArt-CC0", "CC0-1.0"),
+    ("nyuuzyou/OpenGameArt-CC-BY-3.0", "CC-BY-3.0"),
+    ("nyuuzyou/OpenGameArt-CC-BY-4.0", "CC-BY-4.0"),
+]
+PARTNET_MOBILITY_API_URL = "https://huggingface.co/api/datasets/sapien-sim/PartNetMobility"
+PARTNET_MOBILITY_BASE_URL = "https://huggingface.co/datasets/sapien-sim/PartNetMobility/resolve/main/"
+DEFAULT_RELEASE_REPO = "runningg0301-prog/open3d-hub"
 
 HSSD_GLB_BASE_URL = "https://huggingface.co/datasets/hssd/hssd-models/resolve/main/"
 GSO_API_BASE_URL = "https://fuel.gazebosim.org/1.0/GoogleResearch/models"

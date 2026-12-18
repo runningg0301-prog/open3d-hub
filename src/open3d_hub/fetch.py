@@ -58,6 +58,9 @@ def _extract_zip_safely(zip_path: Path, dest_dir: Path) -> list[str]:
         for member in zf.infolist():
             if member.is_dir():
                 continue
+            norm = member.filename.replace("\\", "/")
+            if norm.startswith("__MACOSX/") or "/__MACOSX/" in norm or Path(norm).name.startswith("._"):
+                continue
             target = safe_join(dest_dir, member.filename)
             target.parent.mkdir(parents=True, exist_ok=True)
             with zf.open(member, "r") as src, target.open("wb") as dst:
@@ -187,16 +190,27 @@ def _fetch_ambientcg(
     }
 
 
-def _fetch_gso(asset: dict[str, Any], dest_dir: Path, *, overwrite: bool) -> dict[str, Any]:
+def _fetch_zip_asset(
+    asset: dict[str, Any],
+    dest_dir: Path,
+    *,
+    headers: dict[str, str] | None = None,
+    overwrite: bool,
+) -> dict[str, Any]:
     zip_url = (asset.get("downloads") or {}).get("zip_url")
     if not zip_url:
         raise RuntimeError(f"Missing zip_url for {asset['id']}")
     sub = safe_join(dest_dir, _sanitize_filename(asset["source_id"]))
-    with tempfile.TemporaryDirectory(prefix="open3d_gso_") as td:
-        zpath = Path(td) / "gso.zip"
-        download_file(zip_url, zpath, overwrite=True)
+    with tempfile.TemporaryDirectory(prefix="open3d_zip_") as td:
+        zpath = Path(td) / "asset.zip"
+        download_file(zip_url, zpath, headers=headers, overwrite=True)
         extracted = _extract_zip_safely(zpath, sub)
-    main = next((f for f in extracted if f.lower().endswith((".obj", ".dae", ".glb"))), extracted[0])
+    if not extracted:
+        raise RuntimeError(f"Downloaded zip archive was empty for {asset['id']}")
+    main = next(
+        (f for f in extracted if f.lower().endswith((".glb", ".gltf", ".obj", ".stl", ".dae", ".urdf"))),
+        extracted[0],
+    )
     return {
         "main_file": str(sub / main),
         "files": [f"{sub.name}/{f}" for f in extracted],
@@ -384,17 +398,22 @@ def fetch_asset(
                     f"and re-run `open3d-hub fetch {asset_id} {dest}`."
                 ),
             }
-        res = _fetch_direct_files(
-            asset, dest, headers={"Authorization": f"Bearer {token}"}, overwrite=overwrite
-        )
+        if (asset.get("downloads") or {}).get("zip_url"):
+            res = _fetch_zip_asset(
+                asset, dest, headers={"Authorization": f"Bearer {token}"}, overwrite=overwrite
+            )
+        else:
+            res = _fetch_direct_files(
+                asset, dest, headers={"Authorization": f"Bearer {token}"}, overwrite=overwrite
+            )
     elif source == "polyhaven":
         res = _fetch_polyhaven(
             asset, dest, quality=quality, resolution=resolution, fmt=fmt, overwrite=overwrite
         )
     elif source == "ambientcg":
         res = _fetch_ambientcg(asset, dest, quality=quality, resolution=resolution, overwrite=overwrite)
-    elif source == "gso":
-        res = _fetch_gso(asset, dest, overwrite=overwrite)
+    elif source in ("gso", "threedscans") or (acquire == "zip" and (asset.get("downloads") or {}).get("zip_url")):
+        res = _fetch_zip_asset(asset, dest, overwrite=overwrite)
     else:
         res = _fetch_direct_files(asset, dest, overwrite=overwrite)
 
