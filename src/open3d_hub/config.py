@@ -57,6 +57,7 @@ HSSD_GLB_BASE_URL = "https://huggingface.co/datasets/hssd/hssd-models/resolve/ma
 GSO_API_BASE_URL = "https://fuel.gazebosim.org/1.0/GoogleResearch/models"
 BLENDERKIT_SEARCH_URL = "https://www.blenderkit.com/api/v1/search/"
 POLYPIZZA_API_BASE_URL = "https://api.poly.pizza/v1.1"
+SKETCHFAB_API_BASE_URL = "https://api.sketchfab.com/v3"
 
 
 def get_home_dir() -> Path:

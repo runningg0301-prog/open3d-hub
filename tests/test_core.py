@@ -212,3 +212,13 @@ def test_bundle_pack_and_install_roundtrip(tmp_path: Path) -> None:
     found = search_assets(dst_db, "crab", source="smithsonian")
     assert found["matches"] >= 1
     dst_db.close()
+
+
+def test_sketchfab_license_normalization() -> None:
+    from open3d_hub.live import _sketchfab_license_info
+
+    assert _sketchfab_license_info({"label": "CC0 Public Domain"}) == ("CC0-1.0", True, True)
+    assert _sketchfab_license_info({"label": "CC Attribution"}) == ("CC-BY-4.0", True, True)
+    assert _sketchfab_license_info({"slug": "by-sa", "label": "CC Attribution-ShareAlike"}) == ("CC-BY-SA-4.0", True, True)
+    assert _sketchfab_license_info({"label": "CC Attribution-NonCommercial"}) == ("CC-BY-NC-4.0", False, False)
+    assert _sketchfab_license_info({"label": "CC Attribution-NonCommercial-NoDerivs"}) == ("CC-BY-NC-ND-4.0", False, False)

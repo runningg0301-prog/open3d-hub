@@ -12,7 +12,14 @@ from .builders import ALL_GROUPS, DEFAULT_GROUPS, build_index
 from .bundle import download_release_bundle, install_bundle
 from .config import DEFAULT_RELEASE_REPO, get_db_path
 from .fetch import batch_fetch, fetch_asset
-from .live import get_blenderkit_asset, get_polypizza_asset, search_blenderkit, search_polypizza
+from .live import (
+    get_blenderkit_asset,
+    get_polypizza_asset,
+    get_sketchfab_asset,
+    search_blenderkit,
+    search_polypizza,
+    search_sketchfab,
+)
 from .schema import connect_db, get_asset, get_stats, init_db, search_assets
 
 TOOLS: list[dict[str, Any]] = [
@@ -47,7 +54,7 @@ TOOLS: list[dict[str, Any]] = [
                 "max_polycount": {"type": "integer", "description": "Maximum triangle/face count."},
                 "rigged": {"type": "boolean", "description": "Only rigged assets."},
                 "animated": {"type": "boolean", "description": "Only animated assets."},
-                "include_live": {"type": "boolean", "description": "Also query live BlenderKit Free & Poly Pizza APIs."},
+                "include_live": {"type": "boolean", "description": "Also query live BlenderKit Free, Sketchfab Free & Poly Pizza APIs."},
                 "limit": {"type": "integer", "default": 15, "description": "Max results (1-100)."},
             },
         },
@@ -149,6 +156,8 @@ def _handle_tool_call(name: str, args: dict[str, Any], db_path: Path | None = No
             aid = str(args["asset_id"])
             if aid.startswith("blenderkit:"):
                 res = get_blenderkit_asset(aid.split(":", 1)[1])
+            elif aid.startswith("sketchfab:"):
+                res = get_sketchfab_asset(aid.split(":", 1)[1])
             elif aid.startswith("polypizza:"):
                 res = get_polypizza_asset(aid.split(":", 1)[1])
             else:
@@ -188,6 +197,16 @@ def _handle_tool_call(name: str, args: dict[str, Any], db_path: Path | None = No
                     )
                 except Exception as exc:
                     live_out["blenderkit_error"] = str(exc)
+                try:
+                    live_out["sketchfab"] = search_sketchfab(
+                        query,
+                        limit=min(limit, 10),
+                        commercial_only=bool(args.get("commercial_only", False)),
+                        cc0_only=bool(args.get("redistributable_only", False)),
+                        animated=bool(args.get("animated", False)),
+                    )
+                except Exception as exc:
+                    live_out["sketchfab_error"] = str(exc)
                 try:
                     live_out["polypizza"] = search_polypizza(
                         query,

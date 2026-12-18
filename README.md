@@ -9,7 +9,7 @@
 
 ---
 
-## 收录的数据源（22 个内置索引源 + 2 个实时源，全量 **1,195,238** 资产）
+## 收录的数据源（22 个内置索引源 + 3 个实时源，全量 **1,195,238** 资产）
 
 ### 实测全量索引统计（`data-v0.2.0`）
 - **总资产数**：`1,195,238`（其中 **3D 模型 `1,176,682` 个**，另含 PBR 材质 13,965、贴花 2,358、HDRI 1,432、笔刷 524、Substance 211、图集 61、地形 5）
@@ -41,6 +41,7 @@
 | **khronos** | 139 | Khronos 官方 glTF 2.0 PBR 标杆样本模型 | **CC0 / CC-BY 4.0** | 免登录直下 GitHub `.glb` |
 | **threedscans** | 127 | 高精度艺术雕塑与博物馆雕像扫描 | **CC0 1.0** | 免登录直下 `.stl.zip` 解压 |
 | **live: BlenderKit Free** | ~22,900+ | 搜索加 `--live` 实时合并的免费写实/低模模型 | CC0 / Royalty-Free | **免 Key** 直下 `.glb` / `.blend` |
+| **live: Sketchfab Free** | 实时全站免费区 | 搜索加 `--live` 实时检索最新 Sketchfab 免费可下载模型（早期 79.8 万已在 `objaverse` 免登录直下） | CC0 / CC-BY / CC-BY-NC | 免账号搜；历史 UID 自动走 Objaverse 免登录直下，最新模型配 `SKETCHFAB_API_TOKEN` 直下 `.glb` |
 | **live: Poly Pizza** | ~10,600+ | 搜索加 `--live` 实时合并的低模（含原 Google Poly 归档） | **CC0 / CC-BY 3.0** | 配免费 `POLYPIZZA_API_KEY` 直下 `.glb` |
 
 ---
@@ -131,6 +132,7 @@ gh release create data-v0.2.0 ./open3d-hub-data-v0.2.0.zip --title "Data Index v
 | `OPEN3D_HUB_HOME` | 自定义本地 SQLite 索引与元数据缓存目录（默认 macOS: `~/Library/Application Support/open3d-hub`，Linux: `~/.local/share/open3d-hub`） |
 | `GITHUB_TOKEN` / `GH_TOKEN` | 私有仓库模式下供 `--from-release` 下载 GitHub Releases 索引包（未设置时自动尝试 `gh auth token`） |
 | `HF_TOKEN` | 用于拉取 Hugging Face 门控数据集（如 `hssd/hssd-models`、`sapien-sim/PartNetMobility`） |
+| `SKETCHFAB_API_TOKEN` | 用于在 `fetch sketchfab:<uid>` 下载 2023 年后新上传的 Sketchfab 免费模型（在 Sketchfab Settings → Password & API 免费获取；搜索无需 Token，已在 Objaverse 中的模型也自动免 Token 直下） |
 | `POLYPIZZA_API_KEY` | 用于在 `--live` 搜索和 `fetch polypizza:*` 中访问 Poly Pizza（官网免费申请） |
 
 ---

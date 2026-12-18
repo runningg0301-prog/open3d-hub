@@ -13,7 +13,13 @@ from typing import Any
 
 from .config import download_file, http_get_json, safe_join
 from .glb import pack_gltf_to_glb
-from .live import get_blenderkit_asset, get_polypizza_asset, resolve_blenderkit_download
+from .live import (
+    get_blenderkit_asset,
+    get_polypizza_asset,
+    get_sketchfab_asset,
+    resolve_blenderkit_download,
+    resolve_sketchfab_download,
+)
 from .schema import get_asset, search_assets
 
 QUALITY_TO_RES = {"web": "1k", "game": "2k", "film": "4k"}
@@ -324,6 +330,95 @@ def fetch_asset(
             "folder": str(dest),
             "licence": asset["licence"],
             "credit": asset["credit"],
+            "credit_added": credit_added,
+        }
+
+    if asset_id.startswith("sketchfab:"):
+        uid = asset_id.split(":", 1)[1].strip()
+        # 1) Fast zero-auth path: if this UID is already in our local Objaverse index, fetch straight from HF!
+        if conn is not None:
+            local_ob = get_asset(conn, f"objaverse:{uid}")
+            if local_ob and local_ob.get("acquire") == "direct":
+                return fetch_asset(
+                    conn,
+                    f"objaverse:{uid}",
+                    dest,
+                    quality=quality,
+                    resolution=resolution,
+                    fmt=fmt,
+                    local_dir=local_dir,
+                    overwrite=overwrite,
+                )
+
+        # 2) Live Sketchfab Download API (requires free personal SKETCHFAB_API_TOKEN)
+        sf_asset = get_sketchfab_asset(uid)
+        if not sf_asset:
+            raise KeyError(f"Sketchfab model not found: {asset_id}")
+        token = os.environ.get("SKETCHFAB_API_TOKEN")
+        if not token:
+            return {
+                "asset_id": asset_id,
+                "source": "sketchfab",
+                "status": "sketchfab_token_required",
+                "licence": sf_asset["licence"],
+                "url": sf_asset["url"],
+                "message": (
+                    f"Model {uid} is not in the Objaverse mirror. Set free SKETCHFAB_API_TOKEN "
+                    f"(from https://sketchfab.com/settings/password) to download via API, or download manually at {sf_asset['url']}."
+                ),
+            }
+        dl_info = resolve_sketchfab_download(uid, token=token)
+        if "glb" in dl_info and dl_info["glb"].get("url") and fmt != "gltf":
+            fname = f"{_sanitize_filename(sf_asset['title'])}_{uid[:8]}.glb"
+            out = safe_join(dest, fname)
+            download_file(dl_info["glb"]["url"], out, overwrite=overwrite)
+            files = [fname]
+            main_file = str(out)
+        elif "gltf" in dl_info and dl_info["gltf"].get("url"):
+            with tempfile.TemporaryDirectory(prefix="open3d_sf_") as td:
+                zpath = Path(td) / "sf.zip"
+                download_file(dl_info["gltf"]["url"], zpath, overwrite=True)
+                if fmt == "gltf":
+                    sub = safe_join(dest, f"{_sanitize_filename(sf_asset['title'])}_{uid[:8]}")
+                    extracted = _extract_zip_safely(zpath, sub)
+                    main_rel = next((f for f in extracted if f.lower().endswith(".gltf")), extracted[0])
+                    main_file = str(sub / main_rel)
+                    files = [f"{sub.name}/{f}" for f in extracted]
+                else:
+                    ex_dir = Path(td) / "unpacked"
+                    extracted = _extract_zip_safely(zpath, ex_dir)
+                    gltf_rel = next((f for f in extracted if f.lower().endswith(".gltf")), None)
+                    if gltf_rel:
+                        fname = f"{_sanitize_filename(sf_asset['title'])}_{uid[:8]}.glb"
+                        out = safe_join(dest, fname)
+                        pack_gltf_to_glb(ex_dir / gltf_rel, out)
+                        main_file = str(out)
+                        files = [fname]
+                    else:
+                        sub = safe_join(dest, f"{_sanitize_filename(sf_asset['title'])}_{uid[:8]}")
+                        shutil.copytree(ex_dir, sub, dirs_exist_ok=True)
+                        main_file = str(sub / extracted[0])
+                        files = [f"{sub.name}/{f}" for f in extracted]
+        elif "source" in dl_info and dl_info["source"].get("url"):
+            sub = safe_join(dest, f"{_sanitize_filename(sf_asset['title'])}_{uid[:8]}")
+            with tempfile.TemporaryDirectory(prefix="open3d_sf_") as td:
+                zpath = Path(td) / "source.zip"
+                download_file(dl_info["source"]["url"], zpath, overwrite=True)
+                extracted = _extract_zip_safely(zpath, sub)
+            main_file = str(sub / extracted[0])
+            files = [f"{sub.name}/{f}" for f in extracted]
+        else:
+            raise RuntimeError(f"Sketchfab returned no supported download formats for {uid}: {list(dl_info.keys())}")
+
+        credit_added = _append_credit(dest, sf_asset["title"], sf_asset["url"], sf_asset["credit"])
+        return {
+            "asset_id": asset_id,
+            "source": "sketchfab",
+            "main_file": main_file,
+            "files": files,
+            "folder": str(dest),
+            "licence": sf_asset["licence"],
+            "credit": sf_asset["credit"],
             "credit_added": credit_added,
         }
 

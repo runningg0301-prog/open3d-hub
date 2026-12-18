@@ -16,7 +16,14 @@ from .bundle import download_release_bundle, install_bundle, pack_bundle
 from .config import DEFAULT_RELEASE_REPO, get_db_path, get_home_dir
 from .fetch import batch_fetch, fetch_asset
 from .glb import generate_viewer_html, inspect_glb
-from .live import get_blenderkit_asset, get_polypizza_asset, search_blenderkit, search_polypizza
+from .live import (
+    get_blenderkit_asset,
+    get_polypizza_asset,
+    get_sketchfab_asset,
+    search_blenderkit,
+    search_polypizza,
+    search_sketchfab,
+)
 from .mcp_server import run_mcp_stdio
 from .schema import connect_db, get_asset, get_stats, init_db, search_assets
 
@@ -37,6 +44,7 @@ SOURCE_CATALOG_INFO = [
     {"group": "trellis_sketchfab", "sources": "Enriches objaverse with TRELLIS-500K captions & aesthetic scores + objaverse_curated (--all)", "approx_count": "~168,000+", "acquire": "direct (.glb from HF) / manual", "auth": "none"},
     {"group": "trellis_github", "sources": "objaverse_github (TRELLIS-500K GitHub 3D models, --all)", "approx_count": "~300,000+", "acquire": "direct (raw.githubusercontent.com)", "auth": "none"},
     {"group": "live:blenderkit", "sources": "blenderkit (Free models via --live)", "approx_count": "~22,900+", "acquire": "direct (.glb / .blend)", "auth": "none"},
+    {"group": "live:sketchfab", "sources": "sketchfab (Latest free downloadable Sketchfab models via --live; older ~798k already in objaverse)", "approx_count": "live", "acquire": "direct (via Objaverse mirror) / SKETCHFAB_API_TOKEN", "auth": "none for search; free token for new downloads"},
     {"group": "live:polypizza", "sources": "polypizza (Low-poly CC0/CC-BY via --live)", "approx_count": "~10,600+", "acquire": "direct (.glb)", "auth": "POLYPIZZA_API_KEY (free)"},
 ]
 
@@ -111,7 +119,7 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("--max-polycount", type=int, help="Maximum triangle/face count")
     ps.add_argument("--rigged", action="store_true", help="Only rigged models")
     ps.add_argument("--animated", action="store_true", help="Only animated models")
-    ps.add_argument("--live", action="store_true", help="Also merge live BlenderKit Free & Poly Pizza search results")
+    ps.add_argument("--live", action="store_true", help="Also merge live BlenderKit Free, Sketchfab Free & Poly Pizza search results")
     ps.add_argument("--limit", type=int, default=15, help="Max results (default: 15)")
     ps.add_argument("--offset", type=int, default=0, help="Pagination offset")
 
@@ -233,6 +241,8 @@ def main(argv: list[str] | None = None) -> int:
             aid = args.asset_id
             if aid.startswith("blenderkit:"):
                 res = get_blenderkit_asset(aid.split(":", 1)[1])
+            elif aid.startswith("sketchfab:"):
+                res = get_sketchfab_asset(aid.split(":", 1)[1])
             elif aid.startswith("polypizza:"):
                 res = get_polypizza_asset(aid.split(":", 1)[1])
             else:
@@ -273,6 +283,16 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 except Exception as exc:
                     live_out["blenderkit_error"] = str(exc)
+                try:
+                    live_out["sketchfab"] = search_sketchfab(
+                        args.query,
+                        limit=min(args.limit, 10),
+                        commercial_only=args.commercial_only,
+                        cc0_only=args.redistributable_only,
+                        animated=args.animated,
+                    )
+                except Exception as exc:
+                    live_out["sketchfab_error"] = str(exc)
                 try:
                     live_out["polypizza"] = search_polypizza(
                         args.query,

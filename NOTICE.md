@@ -25,4 +25,5 @@
 | [OpenGameArt](https://opengameart.org/) (`nyuuzyou/OpenGameArt-*`) | CC0 / CC-BY 3.0 / CC-BY 4.0 | Community 3D game asset packs indexed from public Hugging Face JSONL mirrors. |
 | [PartNet-Mobility](https://huggingface.co/datasets/sapien-sim/PartNetMobility) | PartNet-Mobility Academic / Non-Commercial | Articulated URDF+OBJ interactive 3D objects; gated HF dataset (`HF_TOKEN`). |
 | [BlenderKit Free](https://www.blenderkit.com/) | CC0 / BlenderKit Royalty-Free | Queried live via public API (`is_free:true`). |
+| [Sketchfab Free](https://sketchfab.com/features/free-3d-models) | CC0 / CC-BY / CC-BY-NC (per model) | Queried live via Sketchfab Data API v3 (`downloadable=true`); historical ~798k models also available directly via Objaverse 1.0, newer models downloadable via personal `SKETCHFAB_API_TOKEN`. |
 | [Poly Pizza](https://poly.pizza/) | CC0 / CC-BY 3.0 | Queried live via REST API with free `POLYPIZZA_API_KEY`. |
