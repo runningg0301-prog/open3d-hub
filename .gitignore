@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+dist/
+build/
+
+# Local indexes, caches, and fetched 3D assets (never commit large binaries)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.glb
+*.gltf
+*.bin
+*.obj
+*.mtl
+*.fbx
+*.blend
+*.vrm
+*.hdr
+*.exr
+*.zip
+*.tar
+*.parquet
+data/
+downloads/
+assets/
+output/
+.cache/
+.DS_Store
